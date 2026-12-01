@@ -1,6 +1,6 @@
 {
-  "name": "PulseCounter — Talk. Count. Flow.",
-  "short_name": "PulseCounter",
+  "name": "KinetoCount — Talk. Count. Flow.",
+  "short_name": "KinetoCount",
   "description": "A voice-first, kinetic counting workspace for habits, workout reps, and focus sessions.",
   "start_url": "./counter.html",
   "display": "standalone",

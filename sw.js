@@ -1,4 +1,4 @@
-const CACHE_NAME = "pulsecounter-v2";
+const CACHE_NAME = "kinetocount-v1";
 const ASSETS = [
   "./counter.html",
   "./counter.css",

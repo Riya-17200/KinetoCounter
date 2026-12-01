@@ -1,12 +1,12 @@
-# PulseCounter — Talk. Count. Flow.
+# KinetoCount — Talk. Count. Flow.
 
-**PulseCounter** is a voice-first, kinetic counting workspace built with vanilla HTML, CSS, and JavaScript. Designed to feel like a fast, distraction-free productivity and fitness utility, it lets you track multiple habits, workout reps, and focus sessions hands-free without breaking your flow.
+**KinetoCount** is a voice-first, kinetic counting workspace built with vanilla HTML, CSS, and JavaScript. Designed to feel like a fast, distraction-free productivity and fitness utility, it lets you track multiple habits, workout reps, and focus sessions hands-free without breaking your flow.
 
 ---
 
 ## What Makes It Different
 
-| Normal Counter | PulseCounter |
+| Normal Counter | KinetoCount |
 | :--- | :--- |
 | Tap screen every time | **Voice-First NLP:** Speak natural sentences (*"I did 15 push-ups and drank 2 glasses of water"*) to update multiple trackers hands-free |
 | One single number | **Multi-Tracker Workspace:** Independent counts, targets, steps, streaks, and undo histories per tracker |
@@ -19,7 +19,7 @@
 ## Key Features
 
 - **Aurora Pulse Ambient Background:** Midnight navy `#0B1020` dark-first UI with slowly drifting aqua/blue/violet aurora blobs, subtle grain, Light Mode support, `prefers-reduced-motion`, and user-configurable intensity (`Off` / `Low` / `Medium`).
-- **PulseCounter Flow Mode (`F` / `Esc`):** Full-screen distraction-free interface with large `−` / `+` controls, `Turbo: Hold / Auto`, quick `Undo`, instant tracker switcher, in-mode voice control, and optional **Screen Wake Lock** (`navigator.wakeLock`).
+- **KinetoCount Flow Mode (`F` / `Esc`):** Full-screen distraction-free interface with large `−` / `+` controls, `Turbo: Hold / Auto`, quick `Undo`, instant tracker switcher, in-mode voice control, and optional **Screen Wake Lock** (`navigator.wakeLock`).
 - **Natural-Language Multi-Tracker Voice Control:**
   - Multi-tracker sentences: *"I did fifteen push-ups and drank two glasses of water"*, *"Add five to workout and one to water"*
   - Counting & adjustments: *"Add five"*, *"Decrease by one"*, *"Set target to fifty"*, *"Set step to five"*, *"Undo last"*, *"Clear"*

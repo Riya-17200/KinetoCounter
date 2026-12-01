@@ -460,7 +460,7 @@ copySummaryBtn.addEventListener("click", async () => {
   const lines = Object.values(state.sessions).map(
     (s) => `${s.label}: ${s.count}/${s.goal} (Best: ${s.peak}, Streak: ${s.streak}d)`
   );
-  const summary = `PulseCounter (${todayISO()}):\n` + lines.join("\n");
+  const summary = `KinetoCount (${todayISO()}):\n` + lines.join("\n");
   try {
     await navigator.clipboard.writeText(summary);
     const prev = copySummaryBtn.innerText;
@@ -482,7 +482,7 @@ exportCsvBtn.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `pulsecounter-${date}.csv`;
+  a.download = `kinetocount-${date}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 });
@@ -630,7 +630,7 @@ backupJsonBtn.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `pulsecounter-backup-${todayISO()}.json`;
+  a.download = `kinetocount-backup-${todayISO()}.json`;
   a.click();
   URL.revokeObjectURL(url);
 });
