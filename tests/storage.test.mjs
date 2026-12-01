@@ -4,9 +4,12 @@ import {
   STORAGE_KEY,
   createSessionState,
   defaultSessions,
+  getEffectiveStreak,
   loadPersistedState,
   normalizeSession,
+  previousDayISO,
   savePersistedState,
+  updateStreakOnGoalComplete,
 } from "../js/storage.js";
 
 function createMockStorage(initial = {}) {
@@ -74,4 +77,36 @@ test("savePersistedState and loadPersistedState round-trip cleanly", () => {
   assert.equal(reloaded.goalsCompletedTotal, 3);
   assert.equal(reloaded.sessions.custom_1.label, "Push-ups");
   assert.equal(reloaded.settings.voiceLang, "en-IN");
+});
+
+test("updateStreakOnGoalComplete increments only on consecutive days and resets after missed days", () => {
+  const s = createSessionState("Water", "WT", 8);
+
+  // Day 1: first completion -> streak = 1
+  assert.equal(updateStreakOnGoalComplete(s, "2026-12-01"), true);
+  assert.equal(s.streak, 1);
+
+  // Same day again -> idempotent (false, streak stays 1)
+  assert.equal(updateStreakOnGoalComplete(s, "2026-12-01"), false);
+  assert.equal(s.streak, 1);
+
+  // Consecutive Day 2 -> streak = 2
+  assert.equal(updateStreakOnGoalComplete(s, "2026-12-02"), true);
+  assert.equal(s.streak, 2);
+
+  // Missed Day 3, completed on Day 4 -> streak resets to 1
+  assert.equal(updateStreakOnGoalComplete(s, "2026-12-04"), true);
+  assert.equal(s.streak, 1);
+  assert.equal(s.lastGoalDate, "2026-12-04");
+});
+
+test("getEffectiveStreak returns 0 when streak is expired", () => {
+  const s = createSessionState("Focus", "FC", 25);
+  s.streak = 5;
+  s.lastGoalDate = "2026-12-01";
+
+  assert.equal(previousDayISO("2026-12-02"), "2026-12-01");
+  assert.equal(getEffectiveStreak(s, "2026-12-01"), 5); // today
+  assert.equal(getEffectiveStreak(s, "2026-12-02"), 5); // yesterday (still active)
+  assert.equal(getEffectiveStreak(s, "2026-12-03"), 0); // missed a day -> expired
 });

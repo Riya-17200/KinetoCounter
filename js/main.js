@@ -1,8 +1,10 @@
 import {
   createSessionState,
+  getEffectiveStreak,
   loadPersistedState,
   savePersistedState,
   todayISO,
+  updateStreakOnGoalComplete,
 } from "./storage.js";
 import { launchConfetti, playTone } from "./audio.js";
 import { parseVoiceTranscript } from "./voiceParser.js";
@@ -204,6 +206,7 @@ function renderChipList(container) {
   container.innerHTML = "";
   for (const [key, s] of Object.entries(state.sessions)) {
     const pct = Math.min(100, Math.round((s.count / s.goal) * 100));
+    const activeStreak = getEffectiveStreak(s);
     const chip = document.createElement("button");
     chip.className = `preset-chip${key === state.activePreset ? " active" : ""}`;
     chip.dataset.preset = key;
@@ -212,7 +215,7 @@ function renderChipList(container) {
         <span>${s.label}</span>
         <span class="chip-tag">${s.short}</span>
       </div>
-      <div class="chip-count">${s.count} / ${s.goal}${s.streak > 0 ? ` · ${s.streak}d` : ""}</div>
+      <div class="chip-count">${s.count} / ${s.goal}${activeStreak > 0 ? ` · ${activeStreak}d` : ""}</div>
       <div class="chip-mini-bar"><div class="chip-mini-fill" style="width:${pct}%"></div></div>
     `;
     chip.addEventListener("click", () => {
@@ -251,10 +254,11 @@ function render() {
   const s = current();
   const pct = Math.min(100, Math.round((s.count / s.goal) * 100));
   const remaining = Math.max(0, s.goal - s.count);
+  const activeStreak = getEffectiveStreak(s);
 
   box.innerText = s.count;
   peakValue.innerText = s.peak;
-  streakValue.innerText = `${s.streak}d`;
+  streakValue.innerText = `${activeStreak}d`;
   goalInput.value = s.goal;
   percentValue.innerText = `${pct}%`;
 
@@ -280,7 +284,7 @@ function render() {
   applySettingsToDOM();
 
   flowTrackerName.innerText = s.label;
-  flowStreakPill.innerText = `Streak: ${s.streak}d`;
+  flowStreakPill.innerText = `Streak: ${activeStreak}d`;
   flowCountEl.innerText = s.count;
   flowGoalText.innerText =
     remaining === 0 ? `Goal Reached (${s.count}/${s.goal})` : `${remaining} left of ${s.goal}`;
@@ -342,11 +346,9 @@ function updateSessionCount(
 
   if (s.count >= s.goal && !s.goalCelebrated) {
     s.goalCelebrated = true;
-    state.goalsCompletedTotal += 1;
-    const today = todayISO();
-    if (s.lastGoalDate !== today) {
-      s.streak += 1;
-      s.lastGoalDate = today;
+    const isNewCompletionToday = updateStreakOnGoalComplete(s, todayISO());
+    if (isNewCompletionToday) {
+      state.goalsCompletedTotal += 1;
     }
     haptic(35);
     playTone("goal", s.count, state.settings);
@@ -392,7 +394,14 @@ function handleDecrement(source = "Manual") {
 function handleUndo(source = "Manual") {
   const s = current();
   if (s.undoStack.length === 0) return;
+  const prevCount = s.count;
   s.count = s.undoStack.pop();
+  if (prevCount > s.count) {
+    const today = todayISO();
+    if (state.dailyLog[today]) {
+      state.dailyLog[today] = Math.max(0, state.dailyLog[today] - (prevCount - s.count));
+    }
+  }
   s.goalCelebrated = s.count >= s.goal;
   pushTimelineFor(s, "Undo", source);
   bumpNumber();
@@ -432,7 +441,7 @@ stepBtns.forEach((btn) => {
 
 goalInput.addEventListener("change", () => {
   const s = current();
-  s.goal = Math.max(1, Number(goalInput.value) || 25);
+  s.goal = Math.max(1, Math.floor(Number(goalInput.value)) || 25);
   s.goalCelebrated = s.count >= s.goal;
   setFeedback(`${s.label}: Target set to ${s.goal}`);
   render();
@@ -458,7 +467,7 @@ insightsToggleBtn.addEventListener("click", () => {
 
 copySummaryBtn.addEventListener("click", async () => {
   const lines = Object.values(state.sessions).map(
-    (s) => `${s.label}: ${s.count}/${s.goal} (Best: ${s.peak}, Streak: ${s.streak}d)`
+    (s) => `${s.label}: ${s.count}/${s.goal} (Best: ${s.peak}, Streak: ${getEffectiveStreak(s)}d)`
   );
   const summary = `KinetoCount (${todayISO()}):\n` + lines.join("\n");
   try {
@@ -475,7 +484,7 @@ exportCsvBtn.addEventListener("click", () => {
   const rows = [["Tracker", "Count", "Target", "Best", "StreakDays", "Date"]];
   const date = todayISO();
   for (const s of Object.values(state.sessions)) {
-    rows.push([`"${s.label}"`, s.count, s.goal, s.peak, s.streak, date]);
+    rows.push([`"${s.label}"`, s.count, s.goal, s.peak, getEffectiveStreak(s), date]);
   }
   const csv = rows.map((r) => r.join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -819,16 +828,24 @@ function applyVoiceTranscript(transcript) {
       handleUndo("Voice");
       confirmations.push("Undid last action");
     } else if (act.type === "reset") {
-      s.goalCelebrated = false;
-      updateSessionCount(act.tracker, 0, "Reset", "reset", "Voice");
-      confirmations.push(`${s.label} Reset`);
+      if (s.count === 0) {
+        confirmations.push(`${s.label} already at 0`);
+      } else {
+        s.goalCelebrated = false;
+        updateSessionCount(act.tracker, 0, "Reset", "reset", "Voice");
+        confirmations.push(`${s.label} Reset`);
+      }
     } else if (act.type === "switch") {
       state.activePreset = act.tracker;
       confirmations.push(`Switched to ${s.label}`);
     } else if (act.type === "decrement") {
       const delta = act.delta !== null ? act.delta : s.step;
-      if (s.count > 0) updateSessionCount(act.tracker, s.count - delta, `-${delta}`, "down", "Voice");
-      confirmations.push(`${s.label} -${delta} → ${s.count}/${s.goal}`);
+      if (s.count > 0) {
+        updateSessionCount(act.tracker, s.count - delta, `-${delta}`, "down", "Voice");
+        confirmations.push(`${s.label} -${delta} → ${s.count}/${s.goal}`);
+      } else {
+        confirmations.push(`${s.label} already at 0`);
+      }
     } else if (act.type === "increment") {
       const delta = act.delta !== null ? act.delta : s.step;
       state.activePreset = act.tracker;

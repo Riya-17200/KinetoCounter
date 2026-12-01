@@ -5,8 +5,49 @@ export const LEGACY_KEYS = [
   "pulse_counter_state_v1",
 ];
 
-export function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+export function todayISO(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function previousDayISO(isoDate = todayISO()) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() - 1);
+  return todayISO(dt);
+}
+
+/**
+ * Updates consecutive-day streak when a tracker's goal is completed.
+ * Returns true if this is a newly recorded goal completion for `today`.
+ */
+export function updateStreakOnGoalComplete(session, today = todayISO()) {
+  if (session.lastGoalDate === today) {
+    return false;
+  }
+  if (session.lastGoalDate === previousDayISO(today)) {
+    session.streak = (Number(session.streak) || 0) + 1;
+  } else {
+    session.streak = 1;
+  }
+  session.lastGoalDate = today;
+  return true;
+}
+
+/**
+ * Returns the active streak if completed today or yesterday; otherwise 0.
+ */
+export function getEffectiveStreak(session, today = todayISO()) {
+  if (!session.streak || !session.lastGoalDate) return 0;
+  if (
+    session.lastGoalDate === today ||
+    session.lastGoalDate === previousDayISO(today)
+  ) {
+    return session.streak;
+  }
+  return 0;
 }
 
 export function createSessionState(label, short, defaultGoal, step = 1, isCustom = false) {
