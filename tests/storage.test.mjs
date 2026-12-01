@@ -2,14 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   STORAGE_KEY,
+  buildCsvContent,
   createSessionState,
   defaultSessions,
+  escapeCsvCell,
   getEffectiveStreak,
   loadPersistedState,
+  normalizeDailyLog,
   normalizeSession,
   previousDayISO,
+  recordDailyDelta,
   savePersistedState,
+  todayISO,
   updateStreakOnGoalComplete,
+  validateBackupPayload,
 } from "../js/storage.js";
 
 function createMockStorage(initial = {}) {
@@ -109,4 +115,76 @@ test("getEffectiveStreak returns 0 when streak is expired", () => {
   assert.equal(getEffectiveStreak(s, "2026-12-01"), 5); // today
   assert.equal(getEffectiveStreak(s, "2026-12-02"), 5); // yesterday (still active)
   assert.equal(getEffectiveStreak(s, "2026-12-03"), 0); // missed a day -> expired
+});
+
+test("recordDailyDelta handles increment, decrement, clamp at 0, and preserves past days", () => {
+  const log = { "2026-11-30": 14 };
+  recordDailyDelta(log, 5, "2026-12-01");
+  assert.equal(log["2026-12-01"], 5);
+
+  recordDailyDelta(log, -2, "2026-12-01");
+  assert.equal(log["2026-12-01"], 3);
+
+  // Decrement/undo cannot go below 0 and never alters past days
+  recordDailyDelta(log, -10, "2026-12-01");
+  assert.equal(log["2026-12-01"], 0);
+  assert.equal(log["2026-11-30"], 14);
+});
+
+test("todayISO uses local calendar date", () => {
+  const d = new Date(2026, 11, 1, 23, 55, 0); // Dec 1, 2026 23:55 local
+  assert.equal(todayISO(d), "2026-12-01");
+});
+
+test("escapeCsvCell & buildCsvContent escape special characters and prevent formula injection", () => {
+  assert.equal(escapeCsvCell('Water, "Cold"\nDaily'), '"Water, ""Cold""\nDaily"');
+  assert.equal(escapeCsvCell("=SUM(A1:A2)"), "\"'=SUM(A1:A2)\"");
+  assert.equal(escapeCsvCell("+1+1"), "\"'+1+1\"");
+  assert.equal(escapeCsvCell("-cmd"), "\"'-cmd\"");
+  assert.equal(escapeCsvCell("@evil"), "\"'@evil\"");
+  assert.equal(escapeCsvCell("Push-ups 💪"), "Push-ups 💪");
+
+  const sessions = {
+    a: { label: '=HYPERLINK("x")', count: 3, goal: 10, peak: 5, streak: 1, lastGoalDate: "2026-12-01" },
+  };
+  const csv = buildCsvContent(sessions, "2026-12-01");
+  assert.ok(csv.includes("\"'=HYPERLINK(\"\"x\"\")\",3,10,5,1,2026-12-01"));
+});
+
+test("validateBackupPayload accepts valid backups and rejects malformed ones", () => {
+  const valid = {
+    sessions: {
+      focus: { label: "Focus", count: 5, goal: 25, step: 1, lastGoalDate: "2026-12-01" },
+    },
+    settings: { theme: "dark", ambient: "medium" },
+    dailyLog: { "2026-12-01": 5 },
+  };
+  assert.equal(validateBackupPayload(valid).ok, true);
+
+  assert.equal(validateBackupPayload(null).ok, false);
+  assert.equal(validateBackupPayload([]).ok, false);
+  assert.equal(validateBackupPayload({ sessions: {} }).ok, false);
+  assert.equal(
+    validateBackupPayload({ sessions: { f: { label: "F", count: -1, goal: 10 } } }).ok,
+    false
+  );
+  assert.equal(
+    validateBackupPayload({ sessions: { f: { label: "F", count: 1, goal: 0 } } }).ok,
+    false
+  );
+  assert.equal(
+    validateBackupPayload({ sessions: { f: { label: "F", count: 1, goal: 10, lastGoalDate: "bad-date" } } }).ok,
+    false
+  );
+  assert.equal(
+    validateBackupPayload({ sessions: valid.sessions, settings: { theme: "neon" } }).ok,
+    false
+  );
+  assert.equal(
+    validateBackupPayload({ sessions: valid.sessions, dailyLog: { "bad": 5 } }).ok,
+    false
+  );
+
+  const cleanLog = normalizeDailyLog({ "2026-12-01": 5, bad: 10, "2026-12-02": -3 });
+  assert.deepEqual(cleanLog, { "2026-12-01": 5 });
 });

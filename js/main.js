@@ -1,10 +1,13 @@
 import {
+  buildCsvContent,
   createSessionState,
   getEffectiveStreak,
   loadPersistedState,
+  recordDailyDelta,
   savePersistedState,
   todayISO,
   updateStreakOnGoalComplete,
+  validateBackupPayload,
 } from "./storage.js";
 import { launchConfetti, playTone } from "./audio.js";
 import { parseVoiceTranscript } from "./voiceParser.js";
@@ -173,7 +176,7 @@ function renderInsights() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
+    const iso = todayISO(d);
     const val = state.dailyLog[iso] || 0;
     sum7 += val;
     days.push({ label: d.toLocaleDateString([], { weekday: "narrow" }), val });
@@ -188,36 +191,59 @@ function renderInsights() {
       topTracker = s.label;
     }
   }
-  insightTop.innerText = topTracker;
+  insightTop.textContent = topTracker;
 
   const maxVal = Math.max(1, ...days.map((d) => d.val));
-  weeklyChart.innerHTML = days
-    .map((d) => {
-      const h = d.val === 0 ? 4 : Math.max(8, Math.round((d.val / maxVal) * 56));
-      return `<div class="chart-col" title="${d.val} actions">
-        <div class="chart-bar" style="height:${h}px"></div>
-        <span class="chart-day">${d.label}</span>
-      </div>`;
-    })
-    .join("");
+  weeklyChart.textContent = "";
+  for (const d of days) {
+    const h = d.val === 0 ? 4 : Math.max(8, Math.round((d.val / maxVal) * 56));
+    const col = document.createElement("div");
+    col.className = "chart-col";
+    col.title = `${d.val} units`;
+
+    const bar = document.createElement("div");
+    bar.className = "chart-bar";
+    bar.style.height = `${h}px`;
+
+    const dayLabel = document.createElement("span");
+    dayLabel.className = "chart-day";
+    dayLabel.textContent = d.label;
+
+    col.append(bar, dayLabel);
+    weeklyChart.appendChild(col);
+  }
 }
 
 function renderChipList(container) {
-  container.innerHTML = "";
+  container.textContent = "";
   for (const [key, s] of Object.entries(state.sessions)) {
     const pct = Math.min(100, Math.round((s.count / s.goal) * 100));
     const activeStreak = getEffectiveStreak(s);
     const chip = document.createElement("button");
     chip.className = `preset-chip${key === state.activePreset ? " active" : ""}`;
     chip.dataset.preset = key;
-    chip.innerHTML = `
-      <div class="chip-top">
-        <span>${s.label}</span>
-        <span class="chip-tag">${s.short}</span>
-      </div>
-      <div class="chip-count">${s.count} / ${s.goal}${activeStreak > 0 ? ` · ${activeStreak}d` : ""}</div>
-      <div class="chip-mini-bar"><div class="chip-mini-fill" style="width:${pct}%"></div></div>
-    `;
+
+    const chipTop = document.createElement("div");
+    chipTop.className = "chip-top";
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = s.label;
+    const tagSpan = document.createElement("span");
+    tagSpan.className = "chip-tag";
+    tagSpan.textContent = s.short;
+    chipTop.append(nameSpan, tagSpan);
+
+    const countDiv = document.createElement("div");
+    countDiv.className = "chip-count";
+    countDiv.textContent = `${s.count} / ${s.goal}${activeStreak > 0 ? ` · ${activeStreak}d` : ""}`;
+
+    const miniBar = document.createElement("div");
+    miniBar.className = "chip-mini-bar";
+    const miniFill = document.createElement("div");
+    miniFill.className = "chip-mini-fill";
+    miniFill.style.width = `${pct}%`;
+    miniBar.appendChild(miniFill);
+
+    chip.append(chipTop, countDiv, miniBar);
     chip.addEventListener("click", () => {
       state.activePreset = key;
       setFeedback(`Switched to ${s.label}`);
@@ -291,13 +317,19 @@ function render() {
   flowPercentText.innerText = `${pct}%`;
   flowProgressFill.style.width = `${pct}%`;
 
+  historyList.textContent = "";
   if (s.timeline.length === 0) {
-    historyList.innerHTML =
-      '<li class="history-empty">Tap + or use Voice Control to begin</li>';
+    const emptyLi = document.createElement("li");
+    emptyLi.className = "history-empty";
+    emptyLi.textContent = "Tap + or use Voice Control to begin";
+    historyList.appendChild(emptyLi);
   } else {
-    historyList.innerHTML = s.timeline
-      .map((item) => `<li class="history-item">${item}</li>`)
-      .join("");
+    for (const item of s.timeline) {
+      const li = document.createElement("li");
+      li.className = "history-item";
+      li.textContent = item;
+      historyList.appendChild(li);
+    }
   }
 
   savePersistedState(state);
@@ -319,22 +351,21 @@ function updateSessionCount(
   actionText,
   soundKind,
   source = "Manual",
-  customFeedback = null
+  customFeedback = null,
+  isReset = false
 ) {
   const s = state.sessions[presetKey];
   if (!s) return;
 
   const prev = s.count;
-  s.undoStack.push(prev);
+  s.undoStack.push({ count: prev, isReset });
   if (s.undoStack.length > 30) s.undoStack.shift();
 
   s.count = Math.max(0, nextCount);
   if (s.count > s.peak) s.peak = s.count;
 
-  const delta = s.count - prev;
-  if (delta > 0) {
-    const today = todayISO();
-    state.dailyLog[today] = (state.dailyLog[today] || 0) + delta;
+  if (!isReset) {
+    recordDailyDelta(state.dailyLog, s.count - prev, todayISO());
   }
 
   haptic(12);
@@ -395,12 +426,13 @@ function handleUndo(source = "Manual") {
   const s = current();
   if (s.undoStack.length === 0) return;
   const prevCount = s.count;
-  s.count = s.undoStack.pop();
-  if (prevCount > s.count) {
-    const today = todayISO();
-    if (state.dailyLog[today]) {
-      state.dailyLog[today] = Math.max(0, state.dailyLog[today] - (prevCount - s.count));
-    }
+  const entry = s.undoStack.pop();
+  const restored = typeof entry === "number" ? entry : entry.count;
+  const wasReset = typeof entry === "object" && Boolean(entry.isReset);
+
+  s.count = Math.max(0, restored);
+  if (!wasReset) {
+    recordDailyDelta(state.dailyLog, s.count - prevCount, todayISO());
   }
   s.goalCelebrated = s.count >= s.goal;
   pushTimelineFor(s, "Undo", source);
@@ -414,7 +446,7 @@ function handleReset(source = "Manual") {
   const s = current();
   if (s.count === 0) return;
   s.goalCelebrated = false;
-  updateSessionCount(state.activePreset, 0, "Reset", "reset", source, `${s.label}: Reset to 0`);
+  updateSessionCount(state.activePreset, 0, "Reset", "reset", source, `${s.label}: Reset to 0`, true);
 }
 
 incBtn.addEventListener("click", () => handleIncrement("Manual"));
@@ -481,12 +513,8 @@ copySummaryBtn.addEventListener("click", async () => {
 });
 
 exportCsvBtn.addEventListener("click", () => {
-  const rows = [["Tracker", "Count", "Target", "Best", "StreakDays", "Date"]];
   const date = todayISO();
-  for (const s of Object.values(state.sessions)) {
-    rows.push([`"${s.label}"`, s.count, s.goal, s.peak, getEffectiveStreak(s), date]);
-  }
-  const csv = rows.map((r) => r.join(",")).join("\n");
+  const csv = "\uFEFF" + buildCsvContent(state.sessions, date);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -652,13 +680,18 @@ restoreFileInput.addEventListener("change", (e) => {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (parsed.sessions) {
-        savePersistedState(parsed);
-        state = loadPersistedState();
-        render();
-        setFeedback("Backup restored");
+      const check = validateBackupPayload(parsed);
+      if (!check.ok) {
+        setFeedback(`Restore failed: ${check.error}`);
+        alert(`Invalid backup: ${check.error}`);
+        return;
       }
+      savePersistedState(parsed);
+      state = loadPersistedState();
+      render();
+      setFeedback("Backup restored");
     } catch {
+      setFeedback("Restore failed: Invalid JSON");
       alert("Invalid backup JSON file.");
     }
   };
@@ -832,7 +865,7 @@ function applyVoiceTranscript(transcript) {
         confirmations.push(`${s.label} already at 0`);
       } else {
         s.goalCelebrated = false;
-        updateSessionCount(act.tracker, 0, "Reset", "reset", "Voice");
+        updateSessionCount(act.tracker, 0, "Reset", "reset", "Voice", null, true);
         confirmations.push(`${s.label} Reset`);
       }
     } else if (act.type === "switch") {
