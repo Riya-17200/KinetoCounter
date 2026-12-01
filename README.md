@@ -1,5 +1,5 @@
-KinetoCount — Talk. Count. Flow.
-KinetoCount is a voice-first, kinetic counting workspace built with vanilla HTML, CSS, and JavaScript. Track workouts, habits, hydration, study sessions, and custom activities with natural voice commands or quick interactions—without breaking your flow.
+KinetoCounter — Talk. Count. Flow.
+KinetoCounter is a voice-first, kinetic counting workspace built with vanilla HTML, CSS, and JavaScript. Track workouts, habits, hydration, study sessions, and custom activities with natural voice commands or quick interactions—without breaking your flow.
 <p align="center">
   <a href="https://kinetocount.vercel.app"><strong>🌐 Live Demo</strong></a>
   &nbsp;·&nbsp;
