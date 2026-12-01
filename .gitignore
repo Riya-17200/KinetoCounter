@@ -1,0 +1,27 @@
+# OS generated files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables & API keys (if added later)
+.env
+.env.local
+.env.*.local
+
+# Logs & temporary files
+*.log
+*.tmp
+*.bak
+npm-debug.log*
+
+# Dependencies & build output (if a bundler/package manager is added later)
+node_modules/
+dist/
+build/

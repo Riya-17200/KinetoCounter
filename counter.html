@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1020" />
+  <title>PulseCounter — Talk. Count. Flow.</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link href="counter.css" rel="stylesheet" />
+</head>
+<body class="dark" data-ambient="medium">
+  <!-- Live Aurora Pulse Ambient Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob blob-aqua"></div>
+    <div class="aurora-blob blob-blue"></div>
+    <div class="aurora-blob blob-violet"></div>
+    <div class="aurora-grain"></div>
+    <div class="aurora-vignette"></div>
+  </div>
+
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="workspace" id="main-workspace">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>PulseCounter</h1>
+          <span class="brand-sub">Talk &bull; Count &bull; Flow</span>
+        </div>
+      </div>
+
+      <nav class="top-actions" aria-label="Workspace controls">
+        <button id="flow-enter-btn" class="flow-pill-btn" title="Enter Flow Mode (F)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Flow Mode</span>
+        </button>
+
+        <button id="voice-toggle" class="icon-btn voice-btn" title="Voice Control (V)" aria-label="Toggle Voice Control" data-voice-state="idle">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        </button>
+
+        <button id="sound-toggle" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <svg id="sound-icon-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-icon-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+        </button>
+
+        <button id="mode" class="icon-btn" title="Toggle Theme" aria-label="Toggle Dark or Light Theme">
+          <svg id="theme-icon-dark" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg id="theme-icon-light" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+
+        <button id="settings-open-btn" class="icon-btn" title="Settings" aria-label="Open Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Voice Status Bar -->
+    <div id="voice-banner" class="voice-banner" data-voice-state="idle" hidden>
+      <div class="waveform" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span id="voice-state-tag" class="voice-state-tag">Listening</span>
+      <span id="voice-status" class="voice-status-text" aria-live="polite">Speak a command...</span>
+    </div>
+
+    <!-- Compact Tracker Workspace -->
+    <section class="tracker-section" aria-label="Trackers">
+      <div id="preset-bar" class="preset-bar"></div>
+      <div class="tracker-actions">
+        <button id="add-tracker-btn" class="add-tracker-btn" title="Create or add tracker from templates">+ New Tracker</button>
+        <button id="edit-tracker-btn" class="mini-btn" title="Edit active tracker">Edit</button>
+      </div>
+    </section>
+
+    <!-- Main Workspace Grid -->
+    <div class="workspace-grid">
+      <!-- Primary Kinetic Counter Stage -->
+      <section class="surface-card counter-stage" aria-label="Active Counter">
+        <div class="stage-meta">
+          <span id="preset-badge" class="preset-badge">Focus</span>
+          <span id="remaining-status" class="remaining-pill">25 left</span>
+        </div>
+
+        <div class="ring-wrapper" id="ring-wrapper">
+          <svg class="progress-ring" viewBox="0 0 220 220" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#35E0C1" />
+                <stop offset="100%" stop-color="#5796FF" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="110" cy="110" r="96" />
+            <circle class="ring-fg" cx="110" cy="110" r="96" />
+          </svg>
+
+          <div class="center-readout">
+            <span id="preset-label" class="preset-label">Focus Session</span>
+            <div class="box" id="count-display">0</div>
+            <span id="goal-status" class="goal-status">0 / 25 (0%)</span>
+          </div>
+        </div>
+
+        <div id="action-feedback" class="action-feedback" aria-live="polite">Ready</div>
+
+        <div id="allbtn" class="controls">
+          <button class="ctrl-btn select2" title="Decrement (- or Down Arrow, hold for turbo)" aria-label="Decrement">−</button>
+          <button class="ctrl-btn undo-btn" id="undo-btn" title="Undo (Z)" aria-label="Undo" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button class="ctrl-btn select3" title="Reset (R)" aria-label="Reset">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button class="ctrl-btn select1 primary" title="Increment (+ or Up Arrow, hold for turbo)" aria-label="Increment">+</button>
+        </div>
+      </section>
+
+      <!-- Insights, Config & Timeline Column -->
+      <aside class="side-column">
+        <!-- Telemetry Strip -->
+        <section class="surface-card telemetry-row" aria-label="Session Telemetry">
+          <div class="telemetry-pill">
+            <span class="label">Speed</span>
+            <span id="cps-value" class="value">0.0/s</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label">Streak</span>
+            <span id="streak-value" class="value">0d</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label">Best</span>
+            <span id="peak-value" class="value">0</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label">Progress</span>
+            <span id="percent-value" class="value">0%</span>
+          </div>
+        </section>
+
+        <!-- Step & Target Controls -->
+        <section class="surface-card config-row" aria-label="Step and Target">
+          <div class="config-group">
+            <span>Step</span>
+            <div class="step-pills">
+              <button class="step-btn active" data-step="1">+1</button>
+              <button class="step-btn" data-step="5">+5</button>
+              <button class="step-btn" data-step="10">+10</button>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <label for="goal-input">Target</label>
+            <input id="goal-input" type="number" min="1" max="99999" value="25" />
+          </div>
+        </section>
+
+        <!-- Collapsible Real-Data Insights -->
+        <section class="surface-card insights-panel" aria-label="Analytics and Insights">
+          <button id="insights-toggle-btn" class="collapse-header" aria-expanded="false">
+            <span>Insights &amp; 7-Day Activity</span>
+            <span id="insights-chevron" class="chevron">+</span>
+          </button>
+          <div id="insights-body" class="insights-body" hidden>
+            <div class="insights-grid">
+              <div class="insight-stat">
+                <span class="label">Today Total</span>
+                <strong id="insight-today">0</strong>
+              </div>
+              <div class="insight-stat">
+                <span class="label">Goals Hit</span>
+                <strong id="insight-goals">0</strong>
+              </div>
+              <div class="insight-stat">
+                <span class="label">Daily Avg</span>
+                <strong id="insight-avg">0</strong>
+              </div>
+              <div class="insight-stat">
+                <span class="label">Top Tracker</span>
+                <strong id="insight-top">—</strong>
+              </div>
+            </div>
+            <div id="weekly-chart" class="weekly-chart" aria-label="7-day activity chart"></div>
+          </div>
+        </section>
+
+        <!-- Activity Timeline -->
+        <section class="surface-card history-panel" aria-label="Activity Timeline">
+          <div class="history-header">
+            <span>Activity Timeline</span>
+            <div class="utility-actions">
+              <button id="copy-summary-btn" class="mini-btn" title="Copy today's summary">Copy</button>
+              <button id="export-csv-btn" class="mini-btn" title="Download CSV">CSV</button>
+            </div>
+          </div>
+          <ul id="history-list" class="history-list">
+            <li class="history-empty">Tap + or use Voice Control to begin</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Signature Feature: PulseCounter Flow Mode -->
+  <section id="flow-overlay" class="flow-overlay" hidden aria-label="PulseCounter Flow Mode">
+    <header class="flow-header">
+      <div class="flow-status-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>FLOW SESSION ACTIVE</span>
+      </div>
+
+      <div class="flow-header-actions">
+        <button id="flow-turbo-btn" class="mini-btn" title="Toggle continuous auto-turbo">Turbo: Hold</button>
+        <button id="flow-wakelock-btn" class="mini-btn" title="Keep screen awake">Wake Lock: Off</button>
+        <button id="flow-voice-btn" class="icon-btn voice-btn" title="Voice Control (V)" aria-label="Toggle Voice Control" data-voice-state="idle">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        </button>
+        <button id="flow-exit-btn" class="flow-exit-btn" title="Exit Flow Mode (Esc)">Exit Flow</button>
+      </div>
+    </header>
+
+    <div id="flow-voice-banner" class="voice-banner flow-voice-banner" data-voice-state="idle" hidden>
+      <div class="waveform" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span id="flow-voice-state-tag" class="voice-state-tag">Listening</span>
+      <span id="flow-voice-status" class="voice-status-text">Speak a command...</span>
+    </div>
+
+    <div id="flow-switcher" class="flow-switcher" aria-label="Switch Tracker"></div>
+
+    <div class="flow-center">
+      <div class="flow-meta-badges">
+        <span id="flow-tracker-name" class="flow-tracker-name">Focus Session</span>
+        <span id="flow-streak-pill" class="flow-streak-pill">Streak: 0d</span>
+      </div>
+      <div id="flow-count" class="flow-count">0</div>
+      <div class="flow-progress-meta">
+        <span id="flow-goal-text">Target: 25</span>
+        <span id="flow-percent-text">0%</span>
+      </div>
+      <div class="flow-progress-track">
+        <div id="flow-progress-fill" class="flow-progress-fill"></div>
+      </div>
+      <div id="flow-feedback" class="flow-feedback" aria-live="polite">Tap or speak to count</div>
+    </div>
+
+    <div class="flow-controls">
+      <button id="flow-dec-btn" class="flow-ctrl-btn" title="Decrement" aria-label="Decrement">−</button>
+      <button id="flow-undo-btn" class="flow-ctrl-btn flow-undo-btn" title="Undo last action" aria-label="Undo" disabled>Undo</button>
+      <button id="flow-inc-btn" class="flow-ctrl-btn flow-primary-btn" title="Increment (hold for turbo)" aria-label="Increment">+</button>
+    </div>
+  </section>
+
+  <!-- Tracker Create / Edit / Templates Modal -->
+  <div id="tracker-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="tracker-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tracker-modal-title">New Tracker</h2>
+        <button id="tracker-modal-close" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+
+      <div id="template-packs" class="template-packs">
+        <span class="modal-section-label">Quick Templates</span>
+        <div class="template-grid">
+          <button type="button" class="template-btn" data-pack="Fitness" data-name="Push-ups" data-icon="FT" data-goal="30" data-step="1">Fitness · Push-ups</button>
+          <button type="button" class="template-btn" data-pack="Student" data-name="Problems Solved" data-icon="ST" data-goal="10" data-step="1">Student · Problems</button>
+          <button type="button" class="template-btn" data-pack="Productivity" data-name="Deep Work" data-icon="PR" data-goal="4" data-step="1">Productivity · Deep Work</button>
+          <button type="button" class="template-btn" data-pack="Daily Life" data-name="Pages Read" data-icon="DL" data-goal="20" data-step="5">Daily Life · Reading</button>
+        </div>
+      </div>
+
+      <form id="tracker-form" class="modal-form">
+        <div class="form-row">
+          <label for="tracker-name-input">Name</label>
+          <input id="tracker-name-input" type="text" maxlength="24" required placeholder="e.g., Push-ups" />
+        </div>
+        <div class="form-grid-3">
+          <div class="form-row">
+            <label for="tracker-icon-input">Tag</label>
+            <input id="tracker-icon-input" type="text" maxlength="4" value="TR" />
+          </div>
+          <div class="form-row">
+            <label for="tracker-goal-input">Target</label>
+            <input id="tracker-goal-input" type="number" min="1" max="99999" value="20" required />
+          </div>
+          <div class="form-row">
+            <label for="tracker-step-input">Step</label>
+            <input id="tracker-step-input" type="number" min="1" max="1000" value="1" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="tracker-move-left-btn" class="mini-btn" title="Move tracker left" hidden>← Move</button>
+          <button type="button" id="tracker-move-right-btn" class="mini-btn" title="Move tracker right" hidden>Move →</button>
+          <button type="button" id="tracker-delete-btn" class="danger-btn" hidden>Delete</button>
+          <button type="submit" class="primary-btn">Save Tracker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">Workspace Settings</h2>
+        <button id="settings-modal-close" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-item">
+          <span>Theme</span>
+          <select id="setting-theme">
+            <option value="dark">Dark (Aurora)</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <span>Ambient Background</span>
+          <select id="setting-ambient">
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <span>Reduced Motion</span>
+          <input id="setting-reduced-motion" type="checkbox" />
+        </div>
+
+        <div class="setting-item">
+          <span>Sound Effects</span>
+          <input id="setting-sound" type="checkbox" checked />
+        </div>
+
+        <div class="setting-item">
+          <span>Sound Volume</span>
+          <input id="setting-volume" type="range" min="0.02" max="0.2" step="0.02" value="0.08" />
+        </div>
+
+        <div class="setting-item">
+          <span>Voice Language</span>
+          <select id="setting-voice-lang">
+            <option value="en-US">English (US)</option>
+            <option value="en-IN">English (India)</option>
+            <option value="en-GB">English (UK)</option>
+          </select>
+        </div>
+
+        <div class="setting-item">
+          <span>Turbo Speed</span>
+          <select id="setting-turbo-speed">
+            <option value="65">Fast (65ms)</option>
+            <option value="95">Normal (95ms)</option>
+            <option value="150">Gentle (150ms)</option>
+          </select>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="shortcuts-box">
+          <span class="modal-section-label">Keyboard Shortcuts</span>
+          <p><code>↑</code>/<code>+</code> Increment &bull; <code>↓</code>/<code>-</code> Decrement &bull; <code>Z</code> Undo &bull; <code>R</code> Reset &bull; <code>F</code> Flow Mode &bull; <code>V</code> Voice &bull; <code>M</code> Mute &bull; <code>Esc</code> Exit</p>
+        </div>
+
+        <div class="backup-actions">
+          <button type="button" id="backup-json-btn" class="mini-btn">Backup JSON</button>
+          <button type="button" id="restore-json-btn" class="mini-btn">Restore JSON</button>
+          <input type="file" id="restore-file-input" accept="application/json" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
