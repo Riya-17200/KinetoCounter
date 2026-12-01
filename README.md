@@ -1,83 +1,82 @@
-# KinetoCount — Talk. Count. Flow.
+KinetoCount — Talk. Count. Flow.
+KinetoCount is a voice-first, kinetic counting workspace built with vanilla HTML, CSS, and JavaScript. Track workouts, habits, hydration, study sessions, and custom activities with natural voice commands or quick interactions—without breaking your flow.
+<p align="center">
+  <a href="https://kinetocount.vercel.app"><strong>🌐 Live Demo</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Riya-17200/KinetoCount"><strong>💻 Source Code</strong></a>
+</p>Talk. Count. Flow. A flexible tracking workspace built to make everyday logging fast and frictionless.
 
-**KinetoCount** is a voice-first, kinetic counting workspace built with vanilla HTML, CSS, and JavaScript. Designed to feel like a fast, distraction-free productivity and fitness utility, it lets you track multiple habits, workout reps, and focus sessions hands-free without breaking your flow.
+✨ Features
+- Voice-first, natural-language tracking: Log activities with conversational commands, including multi-tracker sentences (for example, “I did fifteen push-ups and drank two glasses of water”).
+- Custom multi-tracker workspace: Create trackers from Fitness, Student, Productivity, and Daily Life templates; configure tags, goals, steps, reorder, edit, and delete trackers.
+- Flow Mode: Full-screen, distraction-free tracking with large controls, quick undo, tracker switching, voice control, Turbo, and optional Screen Wake Lock.
+- Fast controls: Increment, decrement, reset, undo, tracker switching, and keyboard shortcuts.
+- Progress & insights: Daily activity, streaks, history timeline, 7-day chart, and real-time CPS feedback.
+- Data portability: CSV export and JSON backup/restore.
+- Kinetic feedback: Sound, vibration, progress ring, confetti, and animated feedback.
+- Personalization: Dark/light themes and Aurora Pulse ambient backgrounds with intensity controls and reduced-motion support.
+- PWA & offline support: Web app manifest, app icons, and service-worker caching.
+- Responsive UI: Designed for desktop and mobile screens.
+🎙️ Voice command examples
+Say	Action
+“Add five”	Add 5 to the current tracker
+“Decrease by one”	Decrease the current count
+“I did fifteen push-ups and drank two glasses of water”	Update multiple trackers from one sentence
+“Add five to workout and one to water”	Apply separate changes to named trackers
+“Set target to fifty”	Change the current tracker’s goal
+“Set step to five”	Change its increment/decrement step
+“Undo last”	Undo the previous action
+“Switch to water” / “Open workout”	Switch tracker
+“Clear”	Reset the current tracker
 
----
 
-## What Makes It Different
-
-| Normal Counter | KinetoCount |
-| :--- | :--- |
-| Tap screen every time | **Voice-First NLP:** Speak natural sentences (*"I did 15 push-ups and drank 2 glasses of water"*) to update multiple trackers hands-free |
-| One single number | **Multi-Tracker Workspace:** Independent counts, targets, steps, streaks, and undo histories per tracker |
-| Plain or cluttered UI | **Flow Mode + Wake Lock:** Full-screen distraction-free mode that keeps your screen awake |
-| Silent & static | **Kinetic Feedback:** Live CPS speed, pitch-rising Web Audio synth, SVG progress ring, confetti, and Aurora Pulse ambient background |
-| No data portability | **Insights & Offline PWA:** 7-day real-data activity chart, CSV export, JSON backup/restore, and Service Worker offline caching |
-
----
-
-## Key Features
-
-- **Aurora Pulse Ambient Background:** Midnight navy `#0B1020` dark-first UI with slowly drifting aqua/blue/violet aurora blobs, subtle grain, Light Mode support, `prefers-reduced-motion`, and user-configurable intensity (`Off` / `Low` / `Medium`).
-- **KinetoCount Flow Mode (`F` / `Esc`):** Full-screen distraction-free interface with large `−` / `+` controls, `Turbo: Hold / Auto`, quick `Undo`, instant tracker switcher, in-mode voice control, and optional **Screen Wake Lock** (`navigator.wakeLock`).
-- **Natural-Language Multi-Tracker Voice Control:**
-  - Multi-tracker sentences: *"I did fifteen push-ups and drank two glasses of water"*, *"Add five to workout and one to water"*
-  - Counting & adjustments: *"Add five"*, *"Decrease by one"*, *"Set target to fifty"*, *"Set step to five"*, *"Undo last"*, *"Clear"*
-  - Tracker switching: *"Switch to water"*, *"Open workout"*, *"Water next"*
-  - Visual states (`Listening`, `Hearing`, `Processing`, `Completed`, `Clarify`, `Unclear`, `Denied`, `Unsupported`) with animated 5-bar waveform and ambiguity guard.
-- **Tracker Manager & Templates:** Create trackers from **Fitness, Student, Productivity, and Daily Life** templates, edit tags/targets/steps, reorder (`← Move` / `Move →`), and delete with confirmation.
-- **Insights, History & Backup:** Collapsible 7-day activity chart, real-time CPS, daily streaks, timestamped activity timeline, **Copy** summary, **CSV** export, and **JSON Backup / Restore**.
-- **PWA & Offline Ready:** Includes `manifest.json`, `192×192` / `512×512` icons, and `sw.js` Service Worker caching.
-
----
-
-## Project Structure
-
-```text
-counter/
-├── counter.html           # Workspace & Flow Mode markup
-├── counter.css            # Aurora Pulse design system & responsive styles
-├── manifest.json          # PWA manifest
-├── sw.js                  # Offline Service Worker
-├── icons/                 # 192x192 & 512x512 app icons
+Voice recognition depends on browser support and microphone permission. Speech-recognition behavior and processing can vary by browser/provider.
+🧭 Project structure
+KinetoCount/
+├── counter.html           # Main app markup and Flow Mode
+├── counter.css            # UI styles, responsive layout, themes, ambient visuals
+├── manifest.json           # PWA manifest
+├── sw.js                  # Service worker / offline caching
+├── icons/                  # App icons
 ├── js/
-│   ├── main.js            # UI state, Flow Mode, modals, Wake Lock & SpeechRecognition
-│   ├── storage.js         # localStorage persistence & legacy v1-v3 -> v4 migration
-│   ├── audio.js           # Web Audio synth & Canvas confetti
-│   └── voiceParser.js     # Pure natural-language & multi-tracker command parser
+│   ├── main.js            # UI, app interactions, Flow Mode, voice integration
+│   ├── storage.js         # Persistence, migration, streaks, backup and CSV logic
+│   ├── audio.js           # Audio feedback and confetti
+│   └── voiceParser.js     # Natural-language command parsing
 └── tests/
     ├── voiceParser.test.mjs
     └── storage.test.mjs
-```
-
----
-
-## How to Run & Test
-
-### Run Locally
-Open `counter.html` using **VS Code Live Server** (recommended so ES modules, Service Worker caching, and microphone permissions work over `http://localhost`).
-
-### Run Unit Tests
+🚀 Run locally
+1. Clone the repository:git clone https://github.com/Riya-17200/KinetoCount.git
+   cd KinetoCount
+2. Open counter.html using VS Code Live Server (recommended). Using localhost helps with ES modules, service-worker features, and microphone permissions.
+3. Allow microphone access if you want to use voice tracking.
+No build step or package installation is required for the static app.
+🧪 Run tests
 Requires Node.js (v18+):
-```bash
-node --test counter/tests/voiceParser.test.mjs counter/tests/storage.test.mjs
-```
+node --test tests/*.test.mjs
+The test suite covers storage normalization and migration, persistence, streak logic, daily deltas, local date handling, CSV escaping/formula protection, backup validation, spoken-number parsing, multi-tracker voice commands, and ambiguous-command handling.
+⌨️ Keyboard shortcuts
+Key	Action
+↑ or +	Increment by step
+↓ or -	Decrement by step
+Z	Undo last action
+R	Reset current tracker
+F	Toggle Flow Mode
+V	Toggle Voice Control
+M	Mute / unmute sound
+Esc	Exit Flow Mode / close modal
 
-### Keyboard Shortcuts
 
-| Key | Action |
-| :--- | :--- |
-| `↑` or `+` | Increment by step |
-| `↓` or `-` | Decrement by step |
-| `Z` | Undo last action |
-| `R` | Reset current tracker |
-| `F` | Toggle Flow Mode |
-| `V` | Toggle Voice Control |
-| `M` | Mute / Unmute Sound |
-| `Esc` | Exit Flow Mode / Close Modal |
-
----
-
-## Author
-
-**Riya** — [GitHub](https://github.com/Riya-17200)
+🔐 Privacy & data
+Tracker state and activity data are stored locally in the browser using local storage. The app does not require an account or its own backend. Voice recognition requires browser support and microphone permission; speech-recognition privacy and processing behavior depends on the browser/provider you use.
+🛠️ Built with
+- HTML5
+- CSS3
+- Vanilla JavaScript (ES modules)
+- Web APIs (Speech Recognition, Wake Lock, Audio, Vibration where supported)
+- Local Storage
+- Service Workers / PWA
+- Node.js built-in test runner
+👩‍💻 Author
+Riya · GitHub
